@@ -7,6 +7,7 @@ import {
   isValidMobileNumber,
   normalizeMobileNumber,
 } from "@/backend/auth";
+import { sanitizeImageUrl } from "@/backend/imageHelper";
 import { prisma } from "@/backend/prisma";
 
 const VALID_ROLES: PlayerRole[] = [
@@ -54,6 +55,7 @@ export async function PATCH(
       role?: PlayerRole;
       battingStyle?: BattingStyle;
       bowlingStyle?: string | null;
+      imageUrl?: string | null;
       isCaptain?: boolean;
       mobileNumber?: string | null;
       userId?: number | null;
@@ -88,6 +90,9 @@ export async function PATCH(
       data.bowlingStyle = body.bowlingStyle
         ? String(body.bowlingStyle).trim()
         : null;
+    }
+    if (body.imageUrl !== undefined) {
+      data.imageUrl = sanitizeImageUrl(body.imageUrl);
     }
     if (body.isCaptain !== undefined) {
       data.isCaptain = Boolean(body.isCaptain);

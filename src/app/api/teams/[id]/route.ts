@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { canCaptainManageTeam, getCurrentUser } from "@/backend/auth";
+import { sanitizeImageUrl } from "@/backend/imageHelper";
 import { prisma } from "@/backend/prisma";
 
 export async function PATCH(
@@ -35,14 +36,46 @@ export async function PATCH(
       shortName?: string;
       color?: string;
       city?: string | null;
+      imageUrl?: string | null;
     } = {};
 
-    if (body.name !== undefined) data.name = String(body.name).trim();
-    if (body.shortName !== undefined)
-      data.shortName = String(body.shortName).trim().toUpperCase().slice(0, 10);
+    if (body.name !== undefined) {
+      const trimmedName = String(body.name).trim();
+      if (!trimmedName) {
+        return NextResponse.json(
+          { error: "Team name cannot be empty." },
+          { status: 400 }
+        );
+      }
+      const duplicate = await prisma.team.findFirst({
+        where: { name: trimmedName, id: { not: teamId } },
+      });
+      if (duplicate) {
+        return NextResponse.json(
+          { error: `Team "${trimmedName}" already exists.` },
+          { status: 409 }
+        );
+      }
+      data.name = trimmedName;
+    }
+    if (body.shortName !== undefined) {
+      const trimmedShort = String(body.shortName)
+        .trim()
+        .toUpperCase()
+        .slice(0, 10);
+      if (!trimmedShort) {
+        return NextResponse.json(
+          { error: "Short code cannot be empty." },
+          { status: 400 }
+        );
+      }
+      data.shortName = trimmedShort;
+    }
     if (body.color !== undefined) data.color = String(body.color).trim();
     if (body.city !== undefined)
       data.city = body.city ? String(body.city).trim() : null;
+    if (body.imageUrl !== undefined)
+      data.imageUrl = sanitizeImageUrl(body.imageUrl);
 
     const team = await prisma.team.update({
       where: { id: teamId },

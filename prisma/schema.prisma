@@ -82,6 +82,7 @@ model Team {
   shortName       String   @map("short_name") @db.VarChar(10)
   color           String   @default("#14532d") @db.VarChar(20)
   city            String?  @db.VarChar(100)
+  imageUrl        String?  @map("image_url") @db.MediumText
   createdByUserId Int?     @map("created_by_user_id")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")
@@ -109,6 +110,7 @@ model Player {
   role         PlayerRole   @default(ALL_ROUNDER)
   battingStyle BattingStyle @default(RIGHT_HAND) @map("batting_style")
   bowlingStyle String?      @map("bowling_style") @db.VarChar(80)
+  imageUrl     String?      @map("image_url") @db.MediumText
   isCaptain    Boolean      @default(false) @map("is_captain")
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")

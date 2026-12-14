@@ -4,7 +4,9 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { api } from "@/frontend/api";
 import { useAuth } from "@/frontend/AuthContext";
+import { PlayerThumb, TeamThumb } from "@/frontend/components/Avatar";
 import { formatPlayerName, formatRoleLabel } from "@/frontend/formatters";
+import { readAndCompressImage } from "@/frontend/imageUpload";
 import {
   AvailableRegisteredPlayer,
   BattingStyle,
@@ -33,13 +35,16 @@ export default function TeamsPage() {
   const [shortName, setShortName] = useState("");
   const [city, setCity] = useState("");
   const [color, setColor] = useState("#14532d");
-  const [creatingTeam, setCreatingTeam] = useState(false);
+  const [teamImageUrl, setTeamImageUrl] = useState<string | null>(null);
+  const [editingTeamId, setEditingTeamId] = useState<number | null>(null);
+  const [savingTeam, setSavingTeam] = useState(false);
 
   const [playerName, setPlayerName] = useState("");
   const [jerseyNumber, setJerseyNumber] = useState("");
   const [role, setRole] = useState<PlayerRole>("BATSMAN");
   const [battingStyle, setBattingStyle] = useState<BattingStyle>("RIGHT_HAND");
   const [bowlingStyle, setBowlingStyle] = useState("");
+  const [playerImageUrl, setPlayerImageUrl] = useState<string | null>(null);
   const [isCaptainFlag, setIsCaptainFlag] = useState(false);
   const [playerMobile, setPlayerMobile] = useState("");
   const [playerPassword, setPlayerPassword] = useState("");
@@ -96,27 +101,65 @@ export default function TeamsPage() {
   const isCaptain = user?.role === "CAPTAIN";
   const canManageSelected = Boolean(selectedTeam?.canManage);
 
-  async function handleCreateTeam(e: FormEvent) {
+  function resetTeamForm() {
+    setEditingTeamId(null);
+    setTeamName("");
+    setShortName("");
+    setCity("");
+    setColor("#14532d");
+    setTeamImageUrl(null);
+  }
+
+  function startEditTeam(team: Team) {
+    setEditingTeamId(team.id);
+    setTeamName(team.name);
+    setShortName(team.shortName);
+    setCity(team.city ?? "");
+    setColor(team.color || "#14532d");
+    setTeamImageUrl(team.imageUrl ?? null);
+    setError(null);
+  }
+
+  async function handleSaveTeam(e: FormEvent) {
     e.preventDefault();
     if (!teamName.trim() || !shortName.trim()) return;
-    setCreatingTeam(true);
+    setSavingTeam(true);
     setError(null);
     try {
-      const res = await api.createTeam({
-        name: teamName.trim(),
-        shortName: shortName.trim().toUpperCase(),
-        city: city.trim() || undefined,
-        color,
-      });
-      setTeamName("");
-      setShortName("");
-      setCity("");
-      await Promise.all([refreshUser(), loadTeams(), loadAvailablePlayers()]);
-      setSelectedTeamId(res.team.id);
+      if (editingTeamId !== null) {
+        await api.updateTeam(editingTeamId, {
+          name: teamName.trim(),
+          shortName: shortName.trim().toUpperCase(),
+          city: city.trim() || "",
+          color,
+          imageUrl: teamImageUrl,
+        });
+        const updatedId = editingTeamId;
+        resetTeamForm();
+        await loadTeams();
+        setSelectedTeamId(updatedId);
+      } else {
+        const res = await api.createTeam({
+          name: teamName.trim(),
+          shortName: shortName.trim().toUpperCase(),
+          city: city.trim() || undefined,
+          color,
+          imageUrl: teamImageUrl,
+        });
+        resetTeamForm();
+        await Promise.all([refreshUser(), loadTeams(), loadAvailablePlayers()]);
+        setSelectedTeamId(res.team.id);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create team");
+      setError(
+        err instanceof Error
+          ? err.message
+          : editingTeamId !== null
+          ? "Failed to update team"
+          : "Failed to create team"
+      );
     } finally {
-      setCreatingTeam(false);
+      setSavingTeam(false);
     }
   }
 
@@ -125,6 +168,9 @@ export default function TeamsPage() {
     setError(null);
     try {
       await api.deleteTeam(team.id);
+      if (editingTeamId === team.id) {
+        resetTeamForm();
+      }
       await loadTeams();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to delete team");
@@ -138,6 +184,7 @@ export default function TeamsPage() {
     setRole("BATSMAN");
     setBattingStyle("RIGHT_HAND");
     setBowlingStyle("");
+    setPlayerImageUrl(null);
     setIsCaptainFlag(false);
     setPlayerMobile("");
     setPlayerPassword("");
@@ -154,6 +201,7 @@ export default function TeamsPage() {
     setRole(player.role);
     setBattingStyle(player.battingStyle);
     setBowlingStyle(player.bowlingStyle ?? "");
+    setPlayerImageUrl(player.imageUrl ?? null);
     setIsCaptainFlag(Boolean(player.isCaptain));
     setPlayerMobile(player.mobileNumber ?? "");
     setPlayerPassword("");
@@ -173,6 +221,7 @@ export default function TeamsPage() {
           role,
           battingStyle,
           bowlingStyle: bowlingStyle.trim() || null,
+          imageUrl: playerImageUrl,
           isCaptain: isCaptainFlag,
           mobileNumber: playerMobile.trim() || null,
           ...(playerPassword ? { password: playerPassword } : {}),
@@ -185,6 +234,7 @@ export default function TeamsPage() {
           role,
           battingStyle,
           bowlingStyle: bowlingStyle.trim() || undefined,
+          imageUrl: playerImageUrl,
           isCaptain: isCaptainFlag,
           mobileNumber: playerMobile.trim() || undefined,
           password: playerPassword || undefined,
@@ -261,14 +311,29 @@ export default function TeamsPage() {
         <div className="space-y-5 lg:col-span-4">
           {user && (
             <form
-              onSubmit={handleCreateTeam}
+              onSubmit={handleSaveTeam}
               className="space-y-3 rounded-md border border-zinc-200 bg-white p-5"
             >
-              <div>
-                <h2 className="text-sm font-bold text-zinc-900">Create Team</h2>
-                <p className="mt-0.5 text-xs text-zinc-500">
-                  Creating a team makes you the Captain of that team.
-                </p>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold text-zinc-900">
+                    {editingTeamId !== null ? "Edit Team Details" : "Create Team"}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-zinc-500">
+                    {editingTeamId !== null
+                      ? "Update team name, short code, city, or marker color."
+                      : "Creating a team makes you the Captain of that team."}
+                  </p>
+                </div>
+                {editingTeamId !== null && (
+                  <button
+                    type="button"
+                    onClick={resetTeamForm}
+                    className="rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                  >
+                    Cancel
+                  </button>
+                )}
               </div>
 
               <div>
@@ -335,12 +400,66 @@ export default function TeamsPage() {
                 </div>
               </div>
 
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-zinc-600">
+                  Team Image / Logo (optional)
+                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <TeamThumb
+                    name={teamName || "Team"}
+                    shortName={shortName || "TM"}
+                    color={color}
+                    imageUrl={teamImageUrl}
+                    size="lg"
+                  />
+                  <div className="flex items-center gap-2">
+                    <label className="cursor-pointer rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
+                      Upload Image
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (!file) return;
+                          try {
+                            const dataUrl = await readAndCompressImage(file);
+                            setTeamImageUrl(dataUrl);
+                            setError(null);
+                          } catch (err) {
+                            setError(
+                              err instanceof Error
+                                ? err.message
+                                : "Failed to process team image"
+                            );
+                          }
+                        }}
+                      />
+                    </label>
+                    {teamImageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setTeamImageUrl(null)}
+                        className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               <button
                 type="submit"
-                disabled={creatingTeam}
+                disabled={savingTeam}
                 className="w-full rounded-md bg-[#14532d] px-4 py-2 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
               >
-                {creatingTeam ? "Creating..." : "Create Team"}
+                {savingTeam
+                  ? "Saving..."
+                  : editingTeamId !== null
+                  ? "Save Team Changes"
+                  : "Create Team"}
               </button>
             </form>
           )}
@@ -370,9 +489,12 @@ export default function TeamsPage() {
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <span
-                          className="inline-block h-3 w-3 rounded-sm"
-                          style={{ backgroundColor: team.color }}
+                        <TeamThumb
+                          name={team.name}
+                          shortName={team.shortName}
+                          color={team.color}
+                          imageUrl={team.imageUrl}
+                          size="md"
                         />
                         <div>
                           <p className="text-sm font-semibold text-zinc-900">
@@ -390,17 +512,31 @@ export default function TeamsPage() {
                         </div>
                       </div>
                       {team.canManage && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDeleteTeam(team);
-                          }}
-                          className="rounded p-1 text-zinc-400 hover:bg-zinc-200 hover:text-red-600"
-                          title="Delete team"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedTeamId(team.id);
+                              startEditTeam(team);
+                            }}
+                            className="rounded p-1 text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900"
+                            title="Edit team"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteTeam(team);
+                            }}
+                            className="rounded p-1 text-zinc-400 hover:bg-zinc-200 hover:text-red-600"
+                            title="Delete team"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       )}
                     </div>
                   );
@@ -416,9 +552,12 @@ export default function TeamsPage() {
             <>
               <div className="flex items-center justify-between rounded-md border border-zinc-200 bg-white px-5 py-4">
                 <div className="flex items-center gap-3">
-                  <span
-                    className="inline-block h-4 w-4 rounded-sm"
-                    style={{ backgroundColor: selectedTeam.color }}
+                  <TeamThumb
+                    name={selectedTeam.name}
+                    shortName={selectedTeam.shortName}
+                    color={selectedTeam.color}
+                    imageUrl={selectedTeam.imageUrl}
+                    size="lg"
                   />
                   <div>
                     <h2 className="text-lg font-bold text-zinc-900">
@@ -433,10 +572,21 @@ export default function TeamsPage() {
                     </p>
                   </div>
                 </div>
-                {!canManageSelected && isCaptain && (
-                  <span className="text-xs text-zinc-500">
-                    Owned by another captain
-                  </span>
+                {canManageSelected ? (
+                  <button
+                    type="button"
+                    onClick={() => startEditTeam(selectedTeam)}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    Edit Team
+                  </button>
+                ) : (
+                  isCaptain && (
+                    <span className="text-xs text-zinc-500">
+                      Owned by another captain
+                    </span>
+                  )
                 )}
               </div>
 
@@ -609,6 +759,54 @@ export default function TeamsPage() {
                       />
                     </div>
                     <div className="sm:col-span-12">
+                      <label className="mb-1.5 block text-xs font-medium text-zinc-600">
+                        Player Photo (optional)
+                      </label>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <PlayerThumb
+                          name={playerName || "Player"}
+                          imageUrl={playerImageUrl}
+                          size="md"
+                        />
+                        <div className="flex items-center gap-2">
+                          <label className="cursor-pointer rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
+                            Upload Photo
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                e.target.value = "";
+                                if (!file) return;
+                                try {
+                                  const dataUrl =
+                                    await readAndCompressImage(file);
+                                  setPlayerImageUrl(dataUrl);
+                                  setError(null);
+                                } catch (err) {
+                                  setError(
+                                    err instanceof Error
+                                      ? err.message
+                                      : "Failed to process player image"
+                                  );
+                                }
+                              }}
+                            />
+                          </label>
+                          {playerImageUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setPlayerImageUrl(null)}
+                              className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="sm:col-span-12">
                       <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-zinc-700">
                         <input
                           type="checkbox"
@@ -705,12 +903,26 @@ export default function TeamsPage() {
                               {p.jerseyNumber ?? "-"}
                             </td>
                             <td className="px-4 py-2.5 font-semibold text-zinc-900">
-                              {formatPlayerName(p, selectedTeam.createdByUserId)}
-                              {p.mobileNumber && (
-                                <span className="ml-2 text-xs font-normal text-zinc-400">
-                                  ({p.mobileNumber})
-                                </span>
-                              )}
+                              <div className="flex items-center gap-2.5">
+                                <PlayerThumb
+                                  name={p.name}
+                                  imageUrl={p.imageUrl}
+                                  size="sm"
+                                />
+                                <div>
+                                  <span>
+                                    {formatPlayerName(
+                                      p,
+                                      selectedTeam.createdByUserId
+                                    )}
+                                  </span>
+                                  {p.mobileNumber && (
+                                    <span className="ml-2 text-xs font-normal text-zinc-400">
+                                      ({p.mobileNumber})
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
                             </td>
                             <td className="px-4 py-2.5 text-xs text-zinc-700">
                               {formatRoleLabel(p.role)}

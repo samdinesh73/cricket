@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import { api } from "@/frontend/api";
 import { useAuth } from "@/frontend/AuthContext";
+import { PlayerThumb, TeamThumb } from "@/frontend/components/Avatar";
 import { BallBadge } from "@/frontend/components/BallBadge";
 import { LiveScorerPanel } from "@/frontend/components/LiveScorerPanel";
 import { ScorecardTables } from "@/frontend/components/ScorecardTables";
@@ -164,12 +165,12 @@ export default function MatchDetailPage() {
     [];
   const prevOverBalls =
     activeInnings &&
-    activeInnings.legalBalls > 0 &&
-    activeInnings.legalBalls % 6 === 0 &&
-    currentOverBalls.length === 0
+      activeInnings.legalBalls > 0 &&
+      activeInnings.legalBalls % 6 === 0 &&
+      currentOverBalls.length === 0
       ? activeInnings.balls?.filter(
-          (b) => b.overNumber === currentOverNumber - 1
-        ) ?? []
+        (b) => b.overNumber === currentOverNumber - 1
+      ) ?? []
       : [];
   const displayOverBalls =
     currentOverBalls.length > 0 ? currentOverBalls : prevOverBalls;
@@ -226,13 +227,12 @@ export default function MatchDetailPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <span
-                className={`text-xs font-bold uppercase tracking-wider ${
-                  match.status === "LIVE"
+                className={`text-xs font-bold uppercase tracking-wider ${match.status === "LIVE"
                     ? "text-[#15803d]"
                     : match.status === "INNINGS_BREAK"
-                    ? "text-amber-700"
-                    : "text-zinc-500"
-                }`}
+                      ? "text-amber-700"
+                      : "text-zinc-500"
+                  }`}
               >
                 {match.status === "INNINGS_BREAK"
                   ? "Innings Break"
@@ -245,11 +245,11 @@ export default function MatchDetailPage() {
             </div>
 
             <div className="flex items-center gap-3 text-xs text-zinc-500">
-              {liveConnected && match.status !== "COMPLETED" && (
+              {/* {liveConnected && match.status !== "COMPLETED" && (
                 <span className="font-medium text-[#15803d]">
                   Auto-updating
                 </span>
-              )}
+              )} */}
               <span>
                 {match.matchType} ({match.totalOvers} overs)
                 {match.venue ? ` · ${match.venue}` : ""}
@@ -275,9 +275,12 @@ export default function MatchDetailPage() {
           <div className="grid grid-cols-1 gap-5 p-5 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-5">
               <div className="flex items-start gap-3">
-                <span
-                  className="mt-1.5 inline-block h-4 w-4 shrink-0 rounded-sm"
-                  style={{ backgroundColor: activeInnings.battingTeam.color }}
+                <TeamThumb
+                  name={activeInnings.battingTeam.name}
+                  shortName={activeInnings.battingTeam.shortName}
+                  color={activeInnings.battingTeam.color}
+                  imageUrl={activeInnings.battingTeam.imageUrl}
+                  size="lg"
                 />
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
@@ -346,13 +349,22 @@ export default function MatchDetailPage() {
                 </span>
                 <div className="mt-2 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-zinc-900">
-                      {activeInnings.striker
-                        ? `${formatPlayerName(
-                            activeInnings.striker,
-                            activeInnings.battingTeam.createdByUserId
-                          )} *`
-                        : "Select Striker"}
+                    <span className="inline-flex items-center gap-2 font-bold text-zinc-900">
+                      {activeInnings.striker && (
+                        <PlayerThumb
+                          name={activeInnings.striker.name}
+                          imageUrl={activeInnings.striker.imageUrl}
+                          size="xs"
+                        />
+                      )}
+                      <span>
+                        {activeInnings.striker
+                          ? `${formatPlayerName(
+                              activeInnings.striker,
+                              activeInnings.battingTeam.createdByUserId
+                            )} *`
+                          : "Select Striker"}
+                      </span>
                     </span>
                     {strikerStat && (
                       <span className="tabular-nums text-zinc-700">
@@ -369,13 +381,22 @@ export default function MatchDetailPage() {
                     )}
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="font-medium text-zinc-700">
-                      {activeInnings.nonStriker
-                        ? formatPlayerName(
-                            activeInnings.nonStriker,
-                            activeInnings.battingTeam.createdByUserId
-                          )
-                        : "Select Non-Striker"}
+                    <span className="inline-flex items-center gap-2 font-medium text-zinc-700">
+                      {activeInnings.nonStriker && (
+                        <PlayerThumb
+                          name={activeInnings.nonStriker.name}
+                          imageUrl={activeInnings.nonStriker.imageUrl}
+                          size="xs"
+                        />
+                      )}
+                      <span>
+                        {activeInnings.nonStriker
+                          ? formatPlayerName(
+                              activeInnings.nonStriker,
+                              activeInnings.battingTeam.createdByUserId
+                            )
+                          : "Select Non-Striker"}
+                      </span>
                     </span>
                     {nonStrikerStat && (
                       <span className="tabular-nums text-zinc-600">
@@ -399,13 +420,22 @@ export default function MatchDetailPage() {
                   Bowling
                 </span>
                 <div className="mt-2 flex items-center justify-between text-xs">
-                  <span className="font-bold text-zinc-900">
-                    {activeInnings.currentBowler
-                      ? formatPlayerName(
-                          activeInnings.currentBowler,
-                          activeInnings.bowlingTeam.createdByUserId
-                        )
-                      : "Select Bowler"}
+                  <span className="inline-flex items-center gap-2 font-bold text-zinc-900">
+                    {activeInnings.currentBowler && (
+                      <PlayerThumb
+                        name={activeInnings.currentBowler.name}
+                        imageUrl={activeInnings.currentBowler.imageUrl}
+                        size="xs"
+                      />
+                    )}
+                    <span>
+                      {activeInnings.currentBowler
+                        ? formatPlayerName(
+                            activeInnings.currentBowler,
+                            activeInnings.bowlingTeam.createdByUserId
+                          )
+                        : "Select Bowler"}
+                    </span>
                   </span>
                   {bowlerStat && (
                     <span className="tabular-nums text-zinc-700">
@@ -456,8 +486,8 @@ export default function MatchDetailPage() {
               {!user
                 ? `Viewing live scorecard only. Only the team captains who created ${match.teamA.shortName} or ${match.teamB.shortName} can mark scores.`
                 : user.role === "PLAYER"
-                ? "Player view: Scorecard only. Scoring is restricted to the participating team captains."
-                : `Read-only view: Only the team captains who created ${match.teamA.shortName} or ${match.teamB.shortName} can mark scores in this match.`}
+                  ? "Player view: Scorecard only. Scoring is restricted to the participating team captains."
+                  : `Read-only view: Only the team captains who created ${match.teamA.shortName} or ${match.teamB.shortName} can mark scores in this match.`}
             </span>
             {!user && (
               <Link

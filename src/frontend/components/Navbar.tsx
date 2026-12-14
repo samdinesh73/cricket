@@ -43,6 +43,7 @@ export function Navbar() {
     ...(user?.role === "CAPTAIN"
       ? [{ href: "/matches/new", label: "New Match" }]
       : []),
+    ...(user ? [{ href: "/account", label: "Account" }] : []),
   ];
 
   async function handleSignOut() {
@@ -72,11 +73,10 @@ export function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-[#14532d] text-white"
-                      : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
-                  }`}
+                  className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${active
+                    ? "bg-[#14532d] text-white"
+                    : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+                    }`}
                 >
                   {item.label}
                 </Link>
@@ -88,32 +88,35 @@ export function Navbar() {
         {/* Desktop Right Controls */}
         <div className="hidden shrink-0 items-center gap-4 md:flex">
           <div className="hidden items-center gap-1.5 text-xs text-zinc-500 lg:flex">
-            <span
-              className={`inline-block h-2 w-2 rounded-sm ${
-                dbStatus === "connected"
+            {/* <span
+              className={`inline-block h-2 w-2 rounded-sm ${dbStatus === "connected"
                   ? "bg-[#15803d]"
                   : dbStatus === "error"
-                  ? "bg-red-600"
-                  : "bg-zinc-400"
-              }`}
-            />
-            <span>
+                    ? "bg-red-600"
+                    : "bg-zinc-400"
+                }`}
+            /> */}
+            {/* <span>
               {dbStatus === "connected"
                 ? "MySQL connected"
                 : dbStatus === "error"
                 ? "MySQL disconnected"
                 : "Checking DB"}
-            </span>
+            </span> */}
           </div>
 
           {user ? (
             <div className="flex items-center gap-3">
-              <div className="text-right text-xs">
+              <Link
+                href="/account"
+                className="text-right text-xs hover:underline"
+                title="Edit your account and player details"
+              >
                 <span className="font-semibold text-zinc-900">{user.name}</span>
                 <span className="ml-1.5 text-zinc-500">
                   ({user.role === "CAPTAIN" ? "Captain" : "Player"})
                 </span>
-              </div>
+              </Link>
               <button
                 type="button"
                 onClick={handleSignOut}
@@ -172,11 +175,10 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMenuOpen(false)}
-                  className={`rounded-md px-3 py-2 text-sm font-medium ${
-                    active
-                      ? "bg-[#14532d] text-white"
-                      : "text-zinc-700 hover:bg-zinc-200/60"
-                  }`}
+                  className={`rounded-md px-3 py-2 text-sm font-medium ${active
+                    ? "bg-[#14532d] text-white"
+                    : "text-zinc-700 hover:bg-zinc-200/60"
+                    }`}
                 >
                   {item.label}
                 </Link>
@@ -186,30 +188,33 @@ export function Navbar() {
 
           <div className="mt-3 flex items-center justify-between border-t border-zinc-200 pt-3">
             <div className="flex items-center gap-1.5 text-xs text-zinc-500">
-              <span
-                className={`inline-block h-2 w-2 rounded-sm ${
-                  dbStatus === "connected"
+              {/* <span
+                className={`inline-block h-2 w-2 rounded-sm ${dbStatus === "connected"
                     ? "bg-[#15803d]"
                     : dbStatus === "error"
-                    ? "bg-red-600"
-                    : "bg-zinc-400"
-                }`}
-              />
-              <span>
+                      ? "bg-red-600"
+                      : "bg-zinc-400"
+                  }`}
+              /> */}
+              {/* <span>
                 {dbStatus === "connected"
                   ? "MySQL connected"
                   : dbStatus === "error"
                   ? "MySQL disconnected"
                   : "Checking DB"}
-              </span>
+              </span> */}
             </div>
 
             {user ? (
               <div className="flex items-center gap-2.5">
-                <span className="text-xs text-zinc-700">
+                <Link
+                  href="/account"
+                  onClick={() => setMenuOpen(false)}
+                  className="text-xs text-zinc-700 hover:underline"
+                >
                   <strong className="text-zinc-900">{user.name}</strong> (
                   {user.role === "CAPTAIN" ? "Captain" : "Player"})
-                </span>
+                </Link>
                 <button
                   type="button"
                   onClick={handleSignOut}

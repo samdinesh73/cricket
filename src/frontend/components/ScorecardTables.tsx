@@ -9,6 +9,7 @@ import {
   formatPlayerName,
 } from "@/frontend/formatters";
 import { Ball, Innings, Match } from "@/frontend/types";
+import { PlayerThumb } from "./Avatar";
 import { BallBadge } from "./BallBadge";
 
 type Tab = "SCORECARD" | "OVERS" | "COMMENTARY";
@@ -178,18 +179,27 @@ export function ScorecardTables({ match }: { match: Match }) {
                           }
                         >
                           <td className="px-4 py-2.5 font-semibold text-zinc-900">
-                            {formatPlayerName(
-                              b.player,
-                              activeInnings.battingTeam.createdByUserId
-                            )}
-                            {isStriker && (
-                              <span className="ml-1 text-[#14532d]">*</span>
-                            )}
-                            {isNonStriker && (
-                              <span className="ml-1.5 text-xs font-normal text-zinc-500">
-                                (not out)
+                            <div className="flex items-center gap-2">
+                              <PlayerThumb
+                                name={b.player.name}
+                                imageUrl={b.player.imageUrl}
+                                size="xs"
+                              />
+                              <span>
+                                {formatPlayerName(
+                                  b.player,
+                                  activeInnings.battingTeam.createdByUserId
+                                )}
+                                {isStriker && (
+                                  <span className="ml-1 text-[#14532d]">*</span>
+                                )}
+                                {isNonStriker && (
+                                  <span className="ml-1.5 text-xs font-normal text-zinc-500">
+                                    (not out)
+                                  </span>
+                                )}
                               </span>
-                            )}
+                            </div>
                           </td>
                           <td className="px-4 py-2.5 text-xs text-zinc-500">
                             {b.isOut
@@ -295,13 +305,22 @@ export function ScorecardTables({ match }: { match: Match }) {
                           }
                         >
                           <td className="px-4 py-2.5 font-semibold text-zinc-900">
-                            {formatPlayerName(
-                              bw.player,
-                              activeInnings.bowlingTeam.createdByUserId
-                            )}
-                            {isCurrent && (
-                              <span className="ml-1 text-[#14532d]">*</span>
-                            )}
+                            <div className="flex items-center gap-2">
+                              <PlayerThumb
+                                name={bw.player.name}
+                                imageUrl={bw.player.imageUrl}
+                                size="xs"
+                              />
+                              <span>
+                                {formatPlayerName(
+                                  bw.player,
+                                  activeInnings.bowlingTeam.createdByUserId
+                                )}
+                                {isCurrent && (
+                                  <span className="ml-1 text-[#14532d]">*</span>
+                                )}
+                              </span>
+                            </div>
                           </td>
                           <td className="px-3 py-2.5 text-right tabular-nums text-zinc-700">
                             {formatOvers(bw.legalBalls)}

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { LogIn, PlusSquare, RefreshCw, Shield, Trash2, Users } from "lucide-react";
 import { api } from "@/frontend/api";
 import { useAuth } from "@/frontend/AuthContext";
+import { TeamThumb } from "@/frontend/components/Avatar";
 import { calcRunRate, formatOvers } from "@/frontend/formatters";
 import { Match } from "@/frontend/types";
 
@@ -291,9 +292,12 @@ export default function MatchCenterPage() {
                         className="flex items-center justify-between py-2.5"
                       >
                         <div className="flex items-center gap-2.5">
-                          <span
-                            className="inline-block h-3 w-3 rounded-sm"
-                            style={{ backgroundColor: team.color }}
+                          <TeamThumb
+                            name={team.name}
+                            shortName={team.shortName}
+                            color={team.color}
+                            imageUrl={team.imageUrl}
+                            size="sm"
                           />
                           <span className="text-sm font-semibold text-zinc-900">
                             {team.name}

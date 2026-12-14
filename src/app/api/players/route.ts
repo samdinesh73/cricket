@@ -7,6 +7,7 @@ import {
   isValidMobileNumber,
   normalizeMobileNumber,
 } from "@/backend/auth";
+import { sanitizeImageUrl } from "@/backend/imageHelper";
 import { prisma } from "@/backend/prisma";
 
 const VALID_ROLES: PlayerRole[] = [
@@ -76,6 +77,7 @@ export async function GET(req: NextRequest) {
         role: true,
         battingStyle: true,
         bowlingStyle: true,
+        imageUrl: true,
         isCaptain: true,
         team: true,
       },
@@ -141,6 +143,8 @@ export async function POST(req: NextRequest) {
     const bowlingStyle = body.bowlingStyle
       ? String(body.bowlingStyle).trim()
       : null;
+    const imageUrl =
+      body.imageUrl !== undefined ? sanitizeImageUrl(body.imageUrl) : null;
     const isCaptain = Boolean(body.isCaptain);
 
     // Mode 1: Add an already-registered user (can be in 0, 1, or more other teams unless their team has an ongoing match)
@@ -179,6 +183,7 @@ export async function POST(req: NextRequest) {
             role,
             battingStyle,
             bowlingStyle,
+            imageUrl,
             isCaptain,
           },
           include: { team: true },
@@ -255,6 +260,7 @@ export async function POST(req: NextRequest) {
           role,
           battingStyle,
           bowlingStyle,
+          imageUrl,
           isCaptain,
         },
         include: { team: true },

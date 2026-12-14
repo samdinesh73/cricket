@@ -21,6 +21,32 @@ export interface AuthUser {
   role: UserRole;
 }
 
+export interface AccountPlayerProfile {
+  id: number;
+  teamId: number;
+  name: string;
+  jerseyNumber: number | null;
+  role: PlayerRole;
+  battingStyle: BattingStyle;
+  bowlingStyle: string | null;
+  imageUrl?: string | null;
+  isCaptain: boolean;
+  team: {
+    id: number;
+    name: string;
+    shortName: string;
+    color: string;
+  };
+}
+
+export interface AccountData {
+  id: number;
+  name: string;
+  mobileNumber: string;
+  role: UserRole;
+  playerProfiles: AccountPlayerProfile[];
+}
+
 export interface AvailableRegisteredPlayer {
   id: number;
   name: string;
@@ -39,6 +65,7 @@ export interface Player {
   role: PlayerRole;
   battingStyle: BattingStyle;
   bowlingStyle: string | null;
+  imageUrl?: string | null;
   isCaptain?: boolean;
 }
 
@@ -48,6 +75,7 @@ export interface Team {
   shortName: string;
   color: string;
   city: string | null;
+  imageUrl?: string | null;
   createdByUserId?: number | null;
   createdBy?: { id: number; name: string } | null;
   canManage?: boolean;

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { canCaptainManageTeam, getCurrentUser } from "@/backend/auth";
+import { sanitizeImageUrl } from "@/backend/imageHelper";
 import { prisma } from "@/backend/prisma";
 
 export async function GET() {
@@ -21,6 +22,7 @@ export async function GET() {
             role: true,
             battingStyle: true,
             bowlingStyle: true,
+            imageUrl: true,
             isCaptain: true,
             mobileNumber: true,
           },
@@ -69,6 +71,8 @@ export async function POST(req: NextRequest) {
       .slice(0, 10);
     const color = String(body.color ?? "#14532d").trim();
     const city = body.city ? String(body.city).trim() : null;
+    const imageUrl =
+      body.imageUrl !== undefined ? sanitizeImageUrl(body.imageUrl) : null;
 
     if (!name || !shortName) {
       return NextResponse.json(
@@ -87,7 +91,7 @@ export async function POST(req: NextRequest) {
 
     const team = await prisma.$transaction(async (tx) => {
       const createdTeam = await tx.team.create({
-        data: { name, shortName, color, city, createdByUserId: user.id },
+        data: { name, shortName, color, city, imageUrl, createdByUserId: user.id },
       });
 
       if (user.role !== "CAPTAIN") {

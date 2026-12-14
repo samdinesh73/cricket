@@ -1,4 +1,5 @@
 import {
+  AccountData,
   AuthUser,
   AvailableRegisteredPlayer,
   BattingStyle,
@@ -63,6 +64,27 @@ export const api = {
 
   logout: () => request<{ ok: boolean }>("/auth/logout", { method: "POST" }),
 
+  getAccount: () => request<{ account: AccountData }>("/account"),
+
+  updateAccount: (payload: {
+    name: string;
+    mobileNumber: string;
+    currentPassword?: string;
+    newPassword?: string;
+    playerProfiles?: {
+      id: number;
+      jerseyNumber: number | null;
+      role: PlayerRole;
+      battingStyle: BattingStyle;
+      bowlingStyle: string | null;
+      imageUrl?: string | null;
+    }[];
+  }) =>
+    request<{ account: AccountData }>("/account", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
   getTeams: () => request<{ teams: Team[] }>("/teams"),
 
   createTeam: (payload: {
@@ -70,6 +92,7 @@ export const api = {
     shortName: string;
     color: string;
     city?: string;
+    imageUrl?: string | null;
   }) =>
     request<{ team: Team }>("/teams", {
       method: "POST",
@@ -78,7 +101,13 @@ export const api = {
 
   updateTeam: (
     id: number,
-    payload: { name?: string; shortName?: string; color?: string; city?: string }
+    payload: {
+      name?: string;
+      shortName?: string;
+      color?: string;
+      city?: string;
+      imageUrl?: string | null;
+    }
   ) =>
     request<{ team: Team }>(`/teams/${id}`, {
       method: "PATCH",
@@ -101,6 +130,7 @@ export const api = {
     role: PlayerRole;
     battingStyle: BattingStyle;
     bowlingStyle?: string;
+    imageUrl?: string | null;
     isCaptain?: boolean;
     mobileNumber?: string;
     password?: string;
@@ -118,6 +148,7 @@ export const api = {
       role?: PlayerRole;
       battingStyle?: BattingStyle;
       bowlingStyle?: string | null;
+      imageUrl?: string | null;
       isCaptain?: boolean;
       mobileNumber?: string | null;
       password?: string;
