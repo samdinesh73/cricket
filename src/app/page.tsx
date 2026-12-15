@@ -2,11 +2,20 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { LogIn, PlusSquare, RefreshCw, Shield, Trash2, Users } from "lucide-react";
+import {
+  Download,
+  LogIn,
+  PlusSquare,
+  RefreshCw,
+  Shield,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { api } from "@/frontend/api";
 import { useAuth } from "@/frontend/AuthContext";
 import { TeamThumb } from "@/frontend/components/Avatar";
 import { calcRunRate, formatOvers } from "@/frontend/formatters";
+import { downloadMatchResultPdf } from "@/frontend/matchPdf";
 import { Match } from "@/frontend/types";
 
 export default function MatchCenterPage() {
@@ -15,6 +24,7 @@ export default function MatchCenterPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
 
   const loadMatches = useCallback(async (silent = false) => {
     if (!silent) {
@@ -83,6 +93,20 @@ export default function MatchCenterPage() {
       alert(err instanceof Error ? err.message : "Failed to delete match");
     } finally {
       setDeletingId(null);
+    }
+  }
+
+  async function handleDownloadPdf(matchId: number) {
+    setDownloadingId(matchId);
+    try {
+      const res = await api.getMatch(matchId);
+      await downloadMatchResultPdf(res.match);
+    } catch (err) {
+      alert(
+        err instanceof Error ? err.message : "Failed to download match PDF"
+      );
+    } finally {
+      setDownloadingId(null);
     }
   }
 
@@ -335,20 +359,33 @@ export default function MatchCenterPage() {
                   )}
                 </div>
 
-                <div className="mt-4 flex items-center justify-between pt-1">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-1">
                   <span className="text-xs text-zinc-500">
                     {match.tossWinner
                       ? `Toss: ${match.tossWinner.shortName} (${match.tossDecision?.toLowerCase()})`
                       : ""}
                   </span>
-                  <Link
-                    href={`/matches/${match.id}`}
-                    className="rounded-md border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-800 hover:border-zinc-400 hover:bg-zinc-100"
-                  >
-                    {match.status !== "COMPLETED" && match.canScore
-                      ? "Open Scorer"
-                      : "View Scorecard"}
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    {match.status === "COMPLETED" && (
+                      <button
+                        type="button"
+                        disabled={downloadingId === match.id}
+                        onClick={() => handleDownloadPdf(match.id)}
+                        className="inline-flex items-center gap-1 rounded-md bg-[#14532d] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        {downloadingId === match.id ? "PDF..." : "Download PDF"}
+                      </button>
+                    )}
+                    <Link
+                      href={`/matches/${match.id}`}
+                      className="rounded-md border border-zinc-300 bg-zinc-50 px-3 py-1.5 text-xs font-semibold text-zinc-800 hover:border-zinc-400 hover:bg-zinc-100"
+                    >
+                      {match.status !== "COMPLETED" && match.canScore
+                        ? "Open Scorer"
+                        : "View Scorecard"}
+                    </Link>
+                  </div>
                 </div>
               </div>
             );

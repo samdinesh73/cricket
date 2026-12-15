@@ -69,11 +69,10 @@ export default function LoginPage() {
             setMode("LOGIN");
             setError(null);
           }}
-          className={`flex-1 rounded py-1.5 text-xs font-semibold ${
-            mode === "LOGIN"
+          className={`flex-1 rounded py-1.5 text-xs font-semibold ${mode === "LOGIN"
               ? "bg-zinc-900 text-white"
               : "text-zinc-600 hover:bg-zinc-100"
-          }`}
+            }`}
         >
           Sign in
         </button>
@@ -83,11 +82,10 @@ export default function LoginPage() {
             setMode("REGISTER");
             setError(null);
           }}
-          className={`flex-1 rounded py-1.5 text-xs font-semibold ${
-            mode === "REGISTER"
+          className={`flex-1 rounded py-1.5 text-xs font-semibold ${mode === "REGISTER"
               ? "bg-zinc-900 text-white"
               : "text-zinc-600 hover:bg-zinc-100"
-          }`}
+            }`}
         >
           Create account
         </button>
@@ -127,11 +125,10 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setRole("PLAYER")}
-                  className={`rounded-md border px-3 py-2 text-left text-xs ${
-                    role === "PLAYER"
+                  className={`rounded-md border px-3 py-2 text-left text-xs ${role === "PLAYER"
                       ? "border-[#14532d] bg-[#14532d] text-white"
                       : "border-zinc-300 bg-white text-zinc-700"
-                  }`}
+                    }`}
                 >
                   <span className="block font-bold">Player</span>
                   <span className="block text-[11px] opacity-80">
@@ -141,11 +138,10 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setRole("CAPTAIN")}
-                  className={`rounded-md border px-3 py-2 text-left text-xs ${
-                    role === "CAPTAIN"
+                  className={`rounded-md border px-3 py-2 text-left text-xs ${role === "CAPTAIN"
                       ? "border-[#14532d] bg-[#14532d] text-white"
                       : "border-zinc-300 bg-white text-zinc-700"
-                  }`}
+                    }`}
                 >
                   <span className="block font-bold">Team Captain</span>
                   <span className="block text-[11px] opacity-80">
@@ -193,49 +189,12 @@ export default function LoginPage() {
           {submitting
             ? "Please wait..."
             : mode === "LOGIN"
-            ? "Sign in"
-            : "Create account"}
+              ? "Sign in"
+              : "Create account"}
         </button>
       </form>
 
-      {/* Demo Credentials Reference (from cricket_tracker.sql) */}
-      <div className="rounded-md border border-zinc-200 bg-white p-4 text-xs text-zinc-600">
-        <p className="font-semibold text-zinc-900">
-          Demo Accounts (included in database SQL)
-        </p>
-        <div className="mt-2 space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span>Captain (Mumbai Strikers): 9876543210 / captain123</span>
-            <button
-              type="button"
-              onClick={() => fillDemo("9876543210", "captain123")}
-              className="rounded border border-zinc-300 px-2 py-0.5 font-medium text-zinc-800 hover:bg-zinc-50"
-            >
-              Use
-            </button>
-          </div>
-          <div className="flex items-center justify-between">
-            <span>Captain (Chennai Royals): 9876543212 / captain123</span>
-            <button
-              type="button"
-              onClick={() => fillDemo("9876543212", "captain123")}
-              className="rounded border border-zinc-300 px-2 py-0.5 font-medium text-zinc-800 hover:bg-zinc-50"
-            >
-              Use
-            </button>
-          </div>
-          <div className="flex items-center justify-between">
-            <span>Player (Scorecard only): 9876543211 / player123</span>
-            <button
-              type="button"
-              onClick={() => fillDemo("9876543211", "player123")}
-              className="rounded border border-zinc-300 px-2 py-0.5 font-medium text-zinc-800 hover:bg-zinc-50"
-            >
-              Use
-            </button>
-          </div>
-        </div>
-      </div>
+
     </div>
   );
 }

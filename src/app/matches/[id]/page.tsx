@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, RotateCcw } from "lucide-react";
+import { ArrowLeft, Download, RotateCcw } from "lucide-react";
 import { api } from "@/frontend/api";
 import { useAuth } from "@/frontend/AuthContext";
 import { PlayerThumb, TeamThumb } from "@/frontend/components/Avatar";
@@ -18,6 +18,7 @@ import {
   formatOvers,
   formatPlayerName,
 } from "@/frontend/formatters";
+import { downloadMatchResultPdf } from "@/frontend/matchPdf";
 import { Match } from "@/frontend/types";
 
 export default function MatchDetailPage() {
@@ -29,6 +30,7 @@ export default function MatchDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [undoBusy, setUndoBusy] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const [liveConnected, setLiveConnected] = useState(false);
   const liveConnectedRef = useRef(false);
 
@@ -189,9 +191,23 @@ export default function MatchDetailPage() {
 
   const canScore = Boolean(match.canScore);
 
+  async function handleDownloadPdf() {
+    if (!match) return;
+    setPdfBusy(true);
+    try {
+      await downloadMatchResultPdf(match);
+    } catch (err) {
+      alert(
+        err instanceof Error ? err.message : "Failed to generate match PDF"
+      );
+    } finally {
+      setPdfBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-zinc-900"
@@ -200,24 +216,38 @@ export default function MatchDetailPage() {
           Back to Matches
         </Link>
 
-        {match.status === "COMPLETED" && canScore && (
-          <button
-            type="button"
-            disabled={undoBusy}
-            onClick={async () => {
-              setUndoBusy(true);
-              try {
-                const res = await api.undoLastBall(match.id);
-                setMatch(res.match);
-              } finally {
-                setUndoBusy(false);
-              }
-            }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Undo Final Ball
-          </button>
+        {match.status === "COMPLETED" && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={pdfBusy}
+              onClick={handleDownloadPdf}
+              className="inline-flex items-center gap-1.5 rounded-md bg-[#14532d] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {pdfBusy ? "Generating PDF..." : "Download Result PDF"}
+            </button>
+
+            {canScore && (
+              <button
+                type="button"
+                disabled={undoBusy}
+                onClick={async () => {
+                  setUndoBusy(true);
+                  try {
+                    const res = await api.undoLastBall(match.id);
+                    setMatch(res.match);
+                  } finally {
+                    setUndoBusy(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Undo Final Ball
+              </button>
+            )}
+          </div>
         )}
       </div>
 
