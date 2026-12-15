@@ -1,7 +1,8 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { LogIn, Pencil, PlusSquare, Shield, Trash2, Users } from "lucide-react";
 import { api } from "@/frontend/api";
 import { useAuth } from "@/frontend/AuthContext";
 import { PlayerThumb, TeamThumb } from "@/frontend/components/Avatar";
@@ -24,8 +25,11 @@ const PRESET_COLORS = [
   "#0f766e",
 ];
 
+type TeamTab = "TEAMS_LIST" | "MY_TEAM" | "NEW_TEAM";
+
 export default function TeamsPage() {
   const { user, refreshUser } = useAuth();
+  const [activeTab, setActiveTab] = useState<TeamTab>("TEAMS_LIST");
   const [teams, setTeams] = useState<Team[]>([]);
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -76,18 +80,37 @@ export default function TeamsPage() {
     }
   }, []);
 
+  const myTeams = useMemo(() => {
+    if (!user) return [];
+    return teams.filter(
+      (t) =>
+        Boolean(t.canManage) ||
+        (t.players ?? []).some((p) => p.userId === user.id)
+    );
+  }, [teams, user]);
+
+  const visibleTeams = activeTab === "MY_TEAM" ? myTeams : teams;
+
+  const selectedTeam =
+    visibleTeams.find((t) => t.id === selectedTeamId) ??
+    visibleTeams[0] ??
+    null;
+  const isCaptain = user?.role === "CAPTAIN";
+  const canManageSelected = Boolean(selectedTeam?.canManage);
+
   const loadAvailablePlayers = useCallback(async () => {
-    if (!user || !selectedTeamId) {
+    const activeId = selectedTeam?.id;
+    if (!user || !activeId) {
       setAvailablePlayers([]);
       return;
     }
     try {
-      const res = await api.getAvailablePlayers(selectedTeamId);
+      const res = await api.getAvailablePlayers(activeId);
       setAvailablePlayers(res.players);
     } catch {
       setAvailablePlayers([]);
     }
-  }, [user, selectedTeamId]);
+  }, [user, selectedTeam?.id]);
 
   useEffect(() => {
     loadTeams();
@@ -96,10 +119,6 @@ export default function TeamsPage() {
   useEffect(() => {
     loadAvailablePlayers();
   }, [loadAvailablePlayers]);
-
-  const selectedTeam = teams.find((t) => t.id === selectedTeamId) ?? null;
-  const isCaptain = user?.role === "CAPTAIN";
-  const canManageSelected = Boolean(selectedTeam?.canManage);
 
   function resetTeamForm() {
     setEditingTeamId(null);
@@ -117,6 +136,7 @@ export default function TeamsPage() {
     setCity(team.city ?? "");
     setColor(team.color || "#14532d");
     setTeamImageUrl(team.imageUrl ?? null);
+    setActiveTab("NEW_TEAM");
     setError(null);
   }
 
@@ -138,6 +158,7 @@ export default function TeamsPage() {
         resetTeamForm();
         await loadTeams();
         setSelectedTeamId(updatedId);
+        setActiveTab("MY_TEAM");
       } else {
         const res = await api.createTeam({
           name: teamName.trim(),
@@ -149,6 +170,7 @@ export default function TeamsPage() {
         resetTeamForm();
         await Promise.all([refreshUser(), loadTeams(), loadAvailablePlayers()]);
         setSelectedTeamId(res.team.id);
+        setActiveTab("MY_TEAM");
       }
     } catch (err) {
       setError(
@@ -306,177 +328,331 @@ export default function TeamsPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Column */}
-        <div className="space-y-5 lg:col-span-4">
-          {user && (
-            <form
-              onSubmit={handleSaveTeam}
-              className="space-y-3 rounded-md border border-zinc-200 bg-white p-5"
+      {/* Three Square Action Boxes */}
+      <div className="grid grid-cols-3 gap-3 sm:max-w-xl">
+        {user ? (
+          <button
+            type="button"
+            onClick={() => {
+              resetTeamForm();
+              setActiveTab("NEW_TEAM");
+            }}
+            className={`flex aspect-square flex-col items-center justify-center rounded-md border p-3 text-center transition-colors sm:p-4 ${
+              activeTab === "NEW_TEAM"
+                ? "border-[#14532d] bg-[#14532d] text-white"
+                : "border-zinc-200 bg-white text-zinc-900 hover:border-zinc-400 hover:bg-zinc-50"
+            }`}
+          >
+            <div
+              className={`flex h-10 w-10 items-center justify-center rounded-md border ${
+                activeTab === "NEW_TEAM"
+                  ? "border-white/25 bg-white/10 text-white"
+                  : "border-zinc-200 bg-zinc-50 text-zinc-800"
+              }`}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-bold text-zinc-900">
-                    {editingTeamId !== null ? "Edit Team Details" : "Create Team"}
-                  </h2>
-                  <p className="mt-0.5 text-xs text-zinc-500">
-                    {editingTeamId !== null
-                      ? "Update team name, short code, city, or marker color."
-                      : "Creating a team makes you the Captain of that team."}
-                  </p>
-                </div>
-                {editingTeamId !== null && (
-                  <button
-                    type="button"
-                    onClick={resetTeamForm}
-                    className="rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
-                  >
-                    Cancel
-                  </button>
-                )}
-              </div>
+              <PlusSquare className="h-5 w-5" />
+            </div>
+            <span className="mt-2.5 text-xs font-bold sm:mt-3 sm:text-sm">
+              {editingTeamId !== null ? "Edit Team" : "New Team"}
+            </span>
+            <span
+              className={`mt-0.5 hidden text-xs sm:block ${
+                activeTab === "NEW_TEAM" ? "text-zinc-200" : "text-zinc-500"
+              }`}
+            >
+              Create & captain
+            </span>
+          </button>
+        ) : (
+          <Link
+            href="/login"
+            className="flex aspect-square flex-col items-center justify-center rounded-md border border-zinc-200 bg-white p-3 text-center transition-colors hover:border-zinc-400 hover:bg-zinc-50 sm:p-4"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50 text-zinc-800">
+              <LogIn className="h-5 w-5" />
+            </div>
+            <span className="mt-2.5 text-xs font-bold text-zinc-900 sm:mt-3 sm:text-sm">
+              New Team
+            </span>
+            <span className="mt-0.5 hidden text-xs text-zinc-500 sm:block">
+              Sign in to create
+            </span>
+          </Link>
+        )}
 
+        <button
+          type="button"
+          onClick={() => {
+            if (editingTeamId !== null) resetTeamForm();
+            setActiveTab("TEAMS_LIST");
+          }}
+          className={`flex aspect-square flex-col items-center justify-center rounded-md border p-3 text-center transition-colors sm:p-4 ${
+            activeTab === "TEAMS_LIST"
+              ? "border-[#14532d] bg-[#14532d] text-white"
+              : "border-zinc-200 bg-white text-zinc-900 hover:border-zinc-400 hover:bg-zinc-50"
+          }`}
+        >
+          <div
+            className={`flex h-10 w-10 items-center justify-center rounded-md border ${
+              activeTab === "TEAMS_LIST"
+                ? "border-white/25 bg-white/10 text-white"
+                : "border-zinc-200 bg-zinc-50 text-zinc-800"
+            }`}
+          >
+            <Users className="h-5 w-5" />
+          </div>
+          <span className="mt-2.5 text-xs font-bold sm:mt-3 sm:text-sm">
+            Teams List
+          </span>
+          <span
+            className={`mt-0.5 hidden text-xs sm:block ${
+              activeTab === "TEAMS_LIST" ? "text-zinc-200" : "text-zinc-500"
+            }`}
+          >
+            {teams.length} team{teams.length === 1 ? "" : "s"}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (editingTeamId !== null) resetTeamForm();
+            setActiveTab("MY_TEAM");
+          }}
+          className={`flex aspect-square flex-col items-center justify-center rounded-md border p-3 text-center transition-colors sm:p-4 ${
+            activeTab === "MY_TEAM"
+              ? "border-[#14532d] bg-[#14532d] text-white"
+              : "border-zinc-200 bg-white text-zinc-900 hover:border-zinc-400 hover:bg-zinc-50"
+          }`}
+        >
+          <div
+            className={`flex h-10 w-10 items-center justify-center rounded-md border ${
+              activeTab === "MY_TEAM"
+                ? "border-white/25 bg-white/10 text-white"
+                : "border-zinc-200 bg-zinc-50 text-zinc-800"
+            }`}
+          >
+            <Shield className="h-5 w-5" />
+          </div>
+          <span className="mt-2.5 text-xs font-bold sm:mt-3 sm:text-sm">
+            My Team
+          </span>
+          <span
+            className={`mt-0.5 hidden text-xs sm:block ${
+              activeTab === "MY_TEAM" ? "text-zinc-200" : "text-zinc-500"
+            }`}
+          >
+            {user
+              ? `${myTeams.length} team${myTeams.length === 1 ? "" : "s"}`
+              : "Your squads"}
+          </span>
+        </button>
+      </div>
+
+      {activeTab === "NEW_TEAM" && user ? (
+        <div className="max-w-xl">
+          <form
+            onSubmit={handleSaveTeam}
+            className="space-y-3 rounded-md border border-zinc-200 bg-white p-5"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-zinc-900">
+                  {editingTeamId !== null ? "Edit Team Details" : "Create Team"}
+                </h2>
+                <p className="mt-0.5 text-xs text-zinc-500">
+                  {editingTeamId !== null
+                    ? "Update team name, short code, city, or marker color."
+                    : "Creating a team makes you the Captain of that team."}
+                </p>
+              </div>
+              {editingTeamId !== null && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetTeamForm();
+                    setActiveTab("MY_TEAM");
+                  }}
+                  className="rounded-md border border-zinc-300 bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-zinc-600">
+                Team Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={teamName}
+                onChange={(e) => setTeamName(e.target.value)}
+                placeholder="e.g. Bengaluru Titans"
+                className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#14532d] focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-zinc-600">
-                  Team Name *
+                  Short Code *
                 </label>
                 <input
                   type="text"
                   required
-                  value={teamName}
-                  onChange={(e) => setTeamName(e.target.value)}
-                  placeholder="e.g. Bengaluru Titans"
+                  maxLength={6}
+                  value={shortName}
+                  onChange={(e) => setShortName(e.target.value.toUpperCase())}
+                  placeholder="BLR"
+                  className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm uppercase text-zinc-900 placeholder-zinc-400 focus:border-[#14532d] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-600">
+                  City
+                </label>
+                <input
+                  type="text"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="Bengaluru"
                   className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#14532d] focus:outline-none"
                 />
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-600">
-                    Short Code *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={6}
-                    value={shortName}
-                    onChange={(e) => setShortName(e.target.value.toUpperCase())}
-                    placeholder="BLR"
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm uppercase text-zinc-900 placeholder-zinc-400 focus:border-[#14532d] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-600">
-                    City
-                  </label>
-                  <input
-                    type="text"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="Bengaluru"
-                    className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:border-[#14532d] focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-zinc-600">
-                  Team Marker Color
-                </label>
-                <div className="flex items-center gap-2">
-                  {PRESET_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setColor(c)}
-                      className={`h-6 w-6 rounded-sm border ${
-                        color === c
-                          ? "border-zinc-900 ring-2 ring-zinc-900 ring-offset-1"
-                          : "border-transparent"
-                      }`}
-                      style={{ backgroundColor: c }}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-zinc-600">
-                  Team Image / Logo (optional)
-                </label>
-                <div className="flex flex-wrap items-center gap-3">
-                  <TeamThumb
-                    name={teamName || "Team"}
-                    shortName={shortName || "TM"}
-                    color={color}
-                    imageUrl={teamImageUrl}
-                    size="lg"
-                  />
-                  <div className="flex items-center gap-2">
-                    <label className="cursor-pointer rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
-                      Upload Image
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = "";
-                          if (!file) return;
-                          try {
-                            const dataUrl = await readAndCompressImage(file);
-                            setTeamImageUrl(dataUrl);
-                            setError(null);
-                          } catch (err) {
-                            setError(
-                              err instanceof Error
-                                ? err.message
-                                : "Failed to process team image"
-                            );
-                          }
-                        }}
-                      />
-                    </label>
-                    {teamImageUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setTeamImageUrl(null)}
-                        className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={savingTeam}
-                className="w-full rounded-md bg-[#14532d] px-4 py-2 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
-              >
-                {savingTeam
-                  ? "Saving..."
-                  : editingTeamId !== null
-                  ? "Save Team Changes"
-                  : "Create Team"}
-              </button>
-            </form>
-          )}
-
-          {/* Teams List */}
-          <div className="rounded-md border border-zinc-200 bg-white">
-            <div className="border-b border-zinc-200 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-              Teams ({teams.length})
             </div>
-            {loading ? (
-              <p className="p-4 text-sm text-zinc-500">Loading teams...</p>
-            ) : teams.length === 0 ? (
-              <p className="p-4 text-sm text-zinc-500">No teams yet.</p>
-            ) : (
-              <div className="divide-y divide-zinc-100">
-                {teams.map((team) => {
-                  const active = team.id === selectedTeamId;
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-600">
+                Team Marker Color
+              </label>
+              <div className="flex items-center gap-2">
+                {PRESET_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setColor(c)}
+                    className={`h-6 w-6 rounded-sm border ${
+                      color === c
+                        ? "border-zinc-900 ring-2 ring-zinc-900 ring-offset-1"
+                        : "border-transparent"
+                    }`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-zinc-600">
+                Team Image / Logo (optional)
+              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <TeamThumb
+                  name={teamName || "Team"}
+                  shortName={shortName || "TM"}
+                  color={color}
+                  imageUrl={teamImageUrl}
+                  size="lg"
+                />
+                <div className="flex items-center gap-2">
+                  <label className="cursor-pointer rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50">
+                    Upload Image
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        try {
+                          const dataUrl = await readAndCompressImage(file);
+                          setTeamImageUrl(dataUrl);
+                          setError(null);
+                        } catch (err) {
+                          setError(
+                            err instanceof Error
+                              ? err.message
+                              : "Failed to process team image"
+                          );
+                        }
+                      }}
+                    />
+                  </label>
+                  {teamImageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setTeamImageUrl(null)}
+                      className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingTeam}
+              className="w-full rounded-md bg-[#14532d] px-4 py-2 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+            >
+              {savingTeam
+                ? "Saving..."
+                : editingTeamId !== null
+                ? "Save Team Changes"
+                : "Create Team"}
+            </button>
+          </form>
+        </div>
+      ) : activeTab === "MY_TEAM" && !user ? (
+        <div className="rounded-md border border-zinc-200 bg-white p-10 text-center">
+          <p className="text-sm font-medium text-zinc-700">
+            Sign in to view or manage your team.
+          </p>
+          <Link
+            href="/login"
+            className="mt-3 inline-block rounded-md bg-[#14532d] px-4 py-2 text-sm font-semibold text-white hover:bg-[#166534]"
+          >
+            Sign in
+          </Link>
+        </div>
+      ) : activeTab === "MY_TEAM" && myTeams.length === 0 ? (
+        <div className="rounded-md border border-zinc-200 bg-white p-10 text-center">
+          <p className="text-sm font-medium text-zinc-700">
+            You haven&apos;t created or joined a team yet.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              resetTeamForm();
+              setActiveTab("NEW_TEAM");
+            }}
+            className="mt-3 rounded-md bg-[#14532d] px-4 py-2 text-sm font-semibold text-white hover:bg-[#166534]"
+          >
+            Create New Team
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Left Column: Teams List */}
+          <div className="space-y-5 lg:col-span-4">
+            <div className="rounded-md border border-zinc-200 bg-white">
+              <div className="border-b border-zinc-200 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                {activeTab === "MY_TEAM"
+                  ? `My Teams (${visibleTeams.length})`
+                  : `All Teams (${visibleTeams.length})`}
+              </div>
+              {loading ? (
+                <p className="p-4 text-sm text-zinc-500">Loading teams...</p>
+              ) : visibleTeams.length === 0 ? (
+                <p className="p-4 text-sm text-zinc-500">No teams yet.</p>
+              ) : (
+                <div className="divide-y divide-zinc-100">
+                  {visibleTeams.map((team) => {
+                    const active = team.id === selectedTeam?.id;
                   return (
                     <div
                       key={team.id}
@@ -974,6 +1150,7 @@ export default function TeamsPage() {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }
